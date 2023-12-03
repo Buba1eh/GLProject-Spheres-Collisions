@@ -1,6 +1,7 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include "Shader.h"
+#include "Circle.hpp"
 
 #include <iostream>
 #include <vector>
@@ -49,8 +50,8 @@ int main() {
 	// set up vertex data (and buffers) and configure vertex attributes
 	// ---------------------------------------------------------------
 	const float CIRCLE_RADIUS = 0.2f;
-	auto circle = build_circle({ 0.0f, 0.0f, 0.0f }, CIRCLE_RADIUS, 70);
-	std::cout << circle.size() << std::endl;
+	Circle circle(0.0, 0.0, CIRCLE_RADIUS, 0.9);
+	GLCircle glcircle(circle, 0, 70);
 	struct {
 		float up = 1.0f - CIRCLE_RADIUS;
 		float right = 1.0f - CIRCLE_RADIUS * 1.0f/ratio;
@@ -58,67 +59,43 @@ int main() {
 		float left = -1.0f + CIRCLE_RADIUS * 1.0f/ratio;
 	}const CIRCLE_CENTER_CONSTRAINTS;
 
-	unsigned int VBO, VAO;
-	glGenVertexArrays(1, &VAO);
-	glGenBuffers(1, &VBO);
-
-	glBindVertexArray(VAO);
-
-	glBindBuffer(GL_ARRAY_BUFFER, VBO);
-	glBufferData(GL_ARRAY_BUFFER, circle.size() * sizeof(float), &circle.front(), GL_STATIC_DRAW);
-
-	glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
-	glEnableVertexAttribArray(0);
-
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
 	// render loop
 	// -----------
-	double x_pos = 0.0;
-	double y_pos = 0.0;
-
-	double y_trans_delta = 0.0;
-	double x_trans_delta = 0.01;
-
 	const double down_force = -0.001;
-	//const double kick_force = 0.0001;
+	const double kick_force = 0.001;
+	glcircle.getForceVector().get_x() = kick_force;
 
-	double delta = glfwGetTime();
 	shaderProgram.use();
 	while (!glfwWindowShouldClose(window)) {
-		// proceed phisics
-		y_trans_delta += down_force;
-		y_pos += y_trans_delta;
-
-		x_pos += x_trans_delta;
-		//x_trans_delta *= 0.995;
-
-		//std::cout << x_pos << std::endl;
-		if (y_pos < CIRCLE_CENTER_CONSTRAINTS.down) {
-			y_trans_delta = -y_trans_delta * 1.2;
-			y_pos = CIRCLE_CENTER_CONSTRAINTS.down;
-		}else if (y_pos > CIRCLE_CENTER_CONSTRAINTS.up) {
-			y_trans_delta = -y_trans_delta * 1.1;
-			y_pos = CIRCLE_CENTER_CONSTRAINTS.up;
+		glcircle.getForceVector().get_y() += down_force;
+		glcircle.step();
+		if (glcircle.get_y() < CIRCLE_CENTER_CONSTRAINTS.down) {
+			glcircle.turn_y();
+			glcircle.get_y() = CIRCLE_CENTER_CONSTRAINTS.down;
+		}else if (glcircle.get_y() > CIRCLE_CENTER_CONSTRAINTS.up) {
+			glcircle.turn_y();
+			glcircle.get_y() = CIRCLE_CENTER_CONSTRAINTS.up;
 		}
-		if (x_pos < CIRCLE_CENTER_CONSTRAINTS.left) {
-			x_trans_delta = -x_trans_delta * 1.05;
-			x_pos = CIRCLE_CENTER_CONSTRAINTS.left;
-		}else if (x_pos > CIRCLE_CENTER_CONSTRAINTS.right) {
-			x_trans_delta = -x_trans_delta * 1.05;
-			x_pos = CIRCLE_CENTER_CONSTRAINTS.right;
+		if (glcircle.get_x() < CIRCLE_CENTER_CONSTRAINTS.left) {
+			glcircle.turn_x();
+			glcircle.get_x() = CIRCLE_CENTER_CONSTRAINTS.left;
+		}else if (glcircle.get_x() > CIRCLE_CENTER_CONSTRAINTS.right) {
+			glcircle.turn_x();
+			glcircle.get_x() = CIRCLE_CENTER_CONSTRAINTS.right;
 		}
-
 
 		// rendering commands here
 		glClearColor(0.2f, 0.3f, 0.3f, 1.0f);	// state-setting function
 		glClear(GL_COLOR_BUFFER_BIT);			// state-using function
 
-		glBindVertexArray(VAO);
+		//glBindVertexArray(VAO);
+		glcircle.bind();
 
 		// GLM test
 		glm::mat4 trans1 = glm::mat4(1.0);
-		trans1 = glm::translate(trans1, glm::vec3(x_pos, y_pos, 0.0));
+		trans1 = glm::translate(trans1, glm::vec3(glcircle.get_x(), glcircle.get_y(), 0.0));
 		if (ratio > 1) {
 			trans1 = glm::scale(trans1, glm::vec3(1.0f/ratio, 1.0f, 1.0f));
 		}
@@ -128,7 +105,8 @@ int main() {
 		unsigned int transformLoc = glGetUniformLocation(shaderProgram.ID, "transform");
 		glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans1));
 
-		glDrawArrays(GL_TRIANGLES, 0, circle.size());
+		//glDrawArrays(GL_TRIANGLES, 0, circle.size());
+		glcircle.draw();
 
 		// check and call events and swap the buffers
 		glfwSwapBuffers(window);
