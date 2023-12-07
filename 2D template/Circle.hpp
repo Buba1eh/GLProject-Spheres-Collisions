@@ -2,8 +2,10 @@
 
 #include "utility.hpp"
 #include <glad/glad.h>
+#include <utility>
 #include <vector>
 #include <map>
+
 #define _USE_MATH_DEFINES
 #include<cmath>
 
@@ -19,14 +21,18 @@ public:
 	GUtility::Result<GUtility::Vector> get_force_vector(std::string name);
 
 	void set_position(double _x, double _y);
+	std::pair<double, double> get_position();
+
 private:
 	double x;
 	double y;
 	double radius;
-	std::map<std::string,GUtility::Vector> force_vectors;
+	std::map<std::string, GUtility::Vector> force_vectors;
 	GUtility::Vector velocity;
 	double elast_coefficient;
 	double mass;
+
+	void calculate_velocity();
 };
 class GLCircle {
 public:
@@ -53,16 +59,62 @@ Circle::Circle() :
 	x(0.0),
 	y(0.0),
 	radius(1.0),
-	forceVector({}),
 	elast_coefficient(1.0),
 	mass(1.0) {}
 Circle::Circle(double _x, double _y, double _radius, double _elast_coefficient) :
 	x(_x),
 	y(_y),
 	radius(_radius),
-	forceVector({}),
 	elast_coefficient(_elast_coefficient),
 	mass(1.0) {}
+bool Circle::add_force_vector(std::string name, GUtility::Vector vec) {
+	if (force_vectors.find(name) == force_vectors.end()) {
+		force_vectors[name] = vec;
+		calculate_velocity();
+		return true;
+	}
+
+	return false;
+}
+bool Circle::delete_force_vector(std::string name) {
+	auto position = force_vectors.find(name);
+	if (position != force_vectors.end()) {
+		force_vectors.erase(position);
+		calculate_velocity();
+		return true;
+	}
+
+	return false;
+}
+bool Circle::change_force_vector(std::string name, GUtility::Vector vec) {
+	if (force_vectors.find(name) != force_vectors.end()) {
+		force_vectors[name] = vec;
+		calculate_velocity();
+		return true;
+	}
+
+	return false;
+}
+GUtility::Result<GUtility::Vector> Circle::get_force_vector(std::string name) {
+	if (force_vectors.find(name) != force_vectors.end()) {
+		return GUtility::Result<GUtility::Vector>(true, force_vectors[name]);
+	}
+
+	return GUtility::Result<GUtility::Vector>(false, {});
+}
+void Circle::set_position(double _x, double _y) {
+	x = _x;
+	y = _y;
+}
+std::pair<double, double> Circle::get_position() {
+	return std::make_pair(x, y);
+}
+void Circle::calculate_velocity() {
+	GUtility::Vector new_velocity(0, 0);
+	for (auto elem : force_vectors) {
+		new_velocity = new_velocity + elem.second;
+	}
+}
 
 GLCircle::GLCircle(Circle _circle, unsigned int _shader_offset, unsigned int _triangles) : 
 	circle(_circle),
