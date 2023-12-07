@@ -22,6 +22,10 @@ public:
 
 	void set_position(double _x, double _y);
 	std::pair<double, double> get_position();
+	GUtility::Vector get_velocity();
+	void collision(GUtility::Vector normal);
+
+	void step();
 
 private:
 	double x;
@@ -36,21 +40,20 @@ private:
 };
 class GLCircle {
 public:
+	Circle circle;
+
 	GLCircle() = delete;
 	GLCircle(Circle _circle, unsigned int _shader_offset, unsigned int _triangles = 30);
 
 	void bind();
 	void draw();
 
-	double& get_x() { return circle.x; }
-	double& get_y() { return circle.y; }
 private:	
 	unsigned int VBO;
 	unsigned int VAO;
 	unsigned int shader_offset;
 	unsigned int poly_number;
 	std::vector<double> polygons;
-	Circle circle;
 
 	std::vector<double> build_polygons(Circle circle);
 };
@@ -109,11 +112,27 @@ void Circle::set_position(double _x, double _y) {
 std::pair<double, double> Circle::get_position() {
 	return std::make_pair(x, y);
 }
+GUtility::Vector Circle::get_velocity() {
+	return velocity;
+}
+void Circle::collision(GUtility::Vector normal) {
+	normal = normal.normalize();
+	for (auto elem : force_vectors) {
+		GUtility::Vector force = elem.second;
+		force_vectors[elem.first] = force - normal * 2 * GUtility::dot(force, normal);
+	}
+	calculate_velocity();
+}
+void Circle::step() {
+	x += velocity.get_x();
+	y += velocity.get_y();
+}
 void Circle::calculate_velocity() {
 	GUtility::Vector new_velocity(0, 0);
 	for (auto elem : force_vectors) {
 		new_velocity = new_velocity + elem.second;
 	}
+	velocity = new_velocity;
 }
 
 GLCircle::GLCircle(Circle _circle, unsigned int _shader_offset, unsigned int _triangles) : 

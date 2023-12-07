@@ -49,24 +49,11 @@ int main() {
 
 	// set up vertex data (and buffers) and configure vertex attributes
 	// ---------------------------------------------------------------
-	const float CIRCLE_RADIUS = 0.2f;
-	Circle circle(0.0, 0.0, CIRCLE_RADIUS, 0.9);
-	GLCircle glcircle(circle, 0, 70);
-	struct {
-		float up = 1.0f - CIRCLE_RADIUS;
-		float right = 1.0f - CIRCLE_RADIUS * 1.0f/ratio;
-		float down = -1.0f + CIRCLE_RADIUS;
-		float left = -1.0f + CIRCLE_RADIUS * 1.0f/ratio;
-	}const CIRCLE_CENTER_CONSTRAINTS;
 
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 
 	// render loop
 	// -----------
-	const double down_force = -0.001;
-	const double kick_force = 0.001;
-	glcircle.getForceVector().get_x() = kick_force;
-
 	shaderProgram.use();
 	while (!glfwWindowShouldClose(window)) {
 		// rendering commands here

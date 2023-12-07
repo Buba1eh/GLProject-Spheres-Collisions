@@ -40,6 +40,8 @@ namespace GUtility {
 		Tstatus status;
 		T result;
 	};
+
+	double dot(Vector vec1, Vector vec2);
 };
 
 GUtility::Vector::Vector(double _x, double _y) : x(_x), y(_y) {};
@@ -53,7 +55,7 @@ GUtility::Vector GUtility::Vector::normalize() {
 	return Vector(x / len, y / len);
 }
 GUtility::Vector GUtility::Vector::operator+(const GUtility::Vector& vect) {
-	return Vector(x + vect.y, y + vect.y);
+	return Vector(x + vect.x, y + vect.y);
 }
 GUtility::Vector GUtility::Vector::operator+(const int val) {
 	return Vector(x + val, y + val);
@@ -75,4 +77,7 @@ GUtility::Vector GUtility::Vector::operator*(const GUtility::Vector& vect) {
 }
 GUtility::Vector GUtility::Vector::operator*(const int val) {
 	return Vector(x * val, y * val);
+}
+double GUtility::dot(Vector vec1, Vector vec2) {
+	return vec1.get_x() * vec2.get_x() + vec1.get_y() * vec2.get_y();
 }
