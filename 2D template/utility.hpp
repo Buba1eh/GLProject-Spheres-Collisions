@@ -32,6 +32,14 @@ namespace GUtility {
 		double x;
 		double y;
 	};
+	template <typename T, typename Tstatus = bool>
+	struct Result {
+		Result() = delete;
+		Result(Tstatus _status, T _result) : status(_status), result(_result) {}
+		
+		Tstatus status;
+		T result;
+	};
 };
 
 GUtility::Vector::Vector(double _x, double _y) : x(_x), y(_y) {};

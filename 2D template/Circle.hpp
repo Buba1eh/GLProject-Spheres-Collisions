@@ -3,6 +3,7 @@
 #include "utility.hpp"
 #include <glad/glad.h>
 #include <vector>
+#include <map>
 #define _USE_MATH_DEFINES
 #include<cmath>
 
@@ -10,19 +11,22 @@ class Circle {
 	friend class GLCircle;
 public:
 	Circle();
-	Circle(double _x, double _y, double _radius, double _elast_coefficient);
-	Circle(double _x, double _y, double _radius, GUtility::Vector _forceVector, double _elast_coefficient);
+	Circle(double _x, double _y, double _radius = 1.0, double _elast_coefficient = 1.0);
+
+	bool add_force_vector(std::string name, GUtility::Vector vec);
+	bool delete_force_vector(std::string name);
+	bool change_force_vector(std::string name, GUtility::Vector vec);
+	GUtility::Result<GUtility::Vector> get_force_vector(std::string name);
+
+	void set_position(double _x, double _y);
 private:
 	double x;
 	double y;
 	double radius;
-	GUtility::Vector forceVector;
+	std::map<std::string,GUtility::Vector> force_vectors;
+	GUtility::Vector velocity;
 	double elast_coefficient;
 	double mass;
-
-	void step();
-	void turn_x();
-	void turn_y();
 };
 class GLCircle {
 public:
@@ -31,10 +35,6 @@ public:
 
 	void bind();
 	void draw();
-	GUtility::Vector& getForceVector();
-	void step() { circle.step(); }
-	void turn_x() { circle.turn_x(); }
-	void turn_y() { circle.turn_y(); }
 
 	double& get_x() { return circle.x; }
 	double& get_y() { return circle.y; }
@@ -63,24 +63,6 @@ Circle::Circle(double _x, double _y, double _radius, double _elast_coefficient) 
 	forceVector({}),
 	elast_coefficient(_elast_coefficient),
 	mass(1.0) {}
-Circle::Circle(double _x, double _y, double _radius, GUtility::Vector _forceVector, double _elast_coefficient) :
-	x(_x),
-	y(_y),
-	radius(_radius),
-	forceVector(_forceVector),
-	elast_coefficient(_elast_coefficient),
-	mass(1.0) {}
-void Circle::step() {
-	x += forceVector.get_x();
-	y += forceVector.get_y();
-}
-void Circle::turn_x() {
-	forceVector.get_x() = -forceVector.get_x() * elast_coefficient;
-}
-void Circle::turn_y() {
-	forceVector.get_y() = -forceVector.get_y() * elast_coefficient;
-}
-
 
 GLCircle::GLCircle(Circle _circle, unsigned int _shader_offset, unsigned int _triangles) : 
 	circle(_circle),
@@ -104,9 +86,6 @@ void GLCircle::bind() {
 }
 void GLCircle::draw() {
 	glDrawArrays(GL_TRIANGLES, 0, polygons.size());
-}
-GUtility::Vector& GLCircle::getForceVector() {
-	return circle.forceVector;
 }
 std::vector<double> GLCircle::build_polygons(Circle circle) {
 	if (circle.radius <= 0) circle.radius = 1.0;

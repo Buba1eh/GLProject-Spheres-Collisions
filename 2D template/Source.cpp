@@ -69,23 +69,6 @@ int main() {
 
 	shaderProgram.use();
 	while (!glfwWindowShouldClose(window)) {
-		glcircle.getForceVector().get_y() += down_force;
-		glcircle.step();
-		if (glcircle.get_y() < CIRCLE_CENTER_CONSTRAINTS.down) {
-			glcircle.turn_y();
-			glcircle.get_y() = CIRCLE_CENTER_CONSTRAINTS.down;
-		}else if (glcircle.get_y() > CIRCLE_CENTER_CONSTRAINTS.up) {
-			glcircle.turn_y();
-			glcircle.get_y() = CIRCLE_CENTER_CONSTRAINTS.up;
-		}
-		if (glcircle.get_x() < CIRCLE_CENTER_CONSTRAINTS.left) {
-			glcircle.turn_x();
-			glcircle.get_x() = CIRCLE_CENTER_CONSTRAINTS.left;
-		}else if (glcircle.get_x() > CIRCLE_CENTER_CONSTRAINTS.right) {
-			glcircle.turn_x();
-			glcircle.get_x() = CIRCLE_CENTER_CONSTRAINTS.right;
-		}
-
 		// rendering commands here
 		glClearColor(0.2f, 0.3f, 0.3f, 1.0f);	// state-setting function
 		glClear(GL_COLOR_BUFFER_BIT);			// state-using function
