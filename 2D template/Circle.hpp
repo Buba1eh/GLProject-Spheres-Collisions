@@ -20,13 +20,17 @@ public:
 	bool change_force_vector(std::string name, GUtility::Vector vec);
 	GUtility::Result<GUtility::Vector> get_force_vector(std::string name);
 
+	bool add_delta(std::string name, GUtility::Vector delta);
+
 	void set_position(double _x, double _y);
 	std::pair<double, double> get_position();
 	GUtility::Vector get_velocity();
+	double get_radius();
 	void collision(GUtility::Vector normal);
 
-	void step();
+	void step(double delta);
 
+	std::map<std::string, GUtility::Vector> deltas;
 private:
 	double x;
 	double y;
@@ -105,6 +109,14 @@ GUtility::Result<GUtility::Vector> Circle::get_force_vector(std::string name) {
 
 	return GUtility::Result<GUtility::Vector>(false, {});
 }
+bool Circle::add_delta(std::string name, GUtility::Vector delta) {
+	if (deltas.find(name) == deltas.end()) {
+		deltas[name] = delta;
+		return true;
+	}
+
+	return false;
+}
 void Circle::set_position(double _x, double _y) {
 	x = _x;
 	y = _y;
@@ -115,17 +127,49 @@ std::pair<double, double> Circle::get_position() {
 GUtility::Vector Circle::get_velocity() {
 	return velocity;
 }
+double Circle::get_radius() {
+	return radius;
+}
 void Circle::collision(GUtility::Vector normal) {
+	if (force_vectors.size() == 0) return;
+
+	std::vector<std::string> forces_to_delete;
 	normal = normal.normalize();
+
 	for (auto elem : force_vectors) {
 		GUtility::Vector force = elem.second;
-		force_vectors[elem.first] = force - normal * 2 * GUtility::dot(force, normal);
+		double dot = GUtility::dot(force, normal);
+		double mul_dot = dot * 2;
+		GUtility::Vector norm_mul_dot = normal * mul_dot;
+		GUtility::Vector new_force = force - norm_mul_dot;
+		force_vectors[elem.first] = new_force * elast_coefficient;
+		
+		if (force_vectors[elem.first].length() < 0.0001) {
+			forces_to_delete.push_back(elem.first);
+		}
 	}
+
+	for (auto elem_name : forces_to_delete) {
+		delete_force_vector(elem_name);
+	}
+
 	calculate_velocity();
 }
-void Circle::step() {
-	x += velocity.get_x();
-	y += velocity.get_y();
+void Circle::step(double deltaTime) {
+	bool changed = false;
+	for (auto elem : force_vectors) {
+		if (deltas.find(elem.first) != deltas.end()) {
+			force_vectors[elem.first] = force_vectors[elem.first] + (deltas[elem.first] * deltaTime);
+			changed = true;
+		}
+	}
+
+	if(changed)
+		calculate_velocity();
+
+	x += velocity.get_x() * deltaTime;
+	y += velocity.get_y() * deltaTime;
+
 }
 void Circle::calculate_velocity() {
 	GUtility::Vector new_velocity(0, 0);
@@ -149,41 +193,41 @@ GLCircle::GLCircle(Circle _circle, unsigned int _shader_offset, unsigned int _tr
 	glBindBuffer(GL_ARRAY_BUFFER, VBO);
 	glBufferData(GL_ARRAY_BUFFER, polygons.size() * sizeof(double), &polygons.front(), GL_STATIC_DRAW);
 
-	glVertexAttribPointer(0, 3, GL_DOUBLE, GL_FALSE, 3 * sizeof(double), (void*)0);
-	glEnableVertexAttribArray(0);
+	glVertexAttribPointer(shader_offset, 3, GL_DOUBLE, GL_FALSE, 3*sizeof(double), (void*)0);
+	glEnableVertexAttribArray(shader_offset);
 }
 void GLCircle::bind() {
 	glBindVertexArray(VAO);
 }
 void GLCircle::draw() {
-	glDrawArrays(GL_TRIANGLES, 0, polygons.size());
+	glDrawArrays(GL_TRIANGLES, 0, polygons.size()/3);
 }
 std::vector<double> GLCircle::build_polygons(Circle circle) {
 	if (circle.radius <= 0) circle.radius = 1.0;
 
 	std::vector<double> result;
-	double degreeStep = 360.0 / poly_number;
-	double degreeCurrent = 0.0f;
+	double radStep = 2 * GUtility::PI / poly_number;
+	double radCurrent = 0.0f;
 
 	for (int i = 0; i < poly_number; i++) {
-		// Inserting first triangle point (simillar in all triangles)
-		result.insert(result.end(), {circle.x, circle.y, 0.0});
+		// Inserting first triangle point (simillar to all triangles)
+		result.insert(result.end(), {0.0, 0.0, 0.0});
 		// Inserting second triangle point using current angle
 		result.insert(
 			result.end(), 
 			{ 
-				sin(GUtility::PI/180.0 * degreeCurrent) * circle.radius, 
-				cos(GUtility::PI/180.0 * degreeCurrent) * circle.radius, 
+				sin(radCurrent) * circle.radius, 
+				cos(radCurrent) * circle.radius, 
 				0.0f 
 			}
 		);
-		degreeCurrent += degreeStep;
+		radCurrent += radStep;
 		// Inserting third triangle point using incremented angle
 		result.insert(
 			result.end(), 
 			{ 
-				sin(GUtility::PI/180.0 * degreeCurrent) * circle.radius, 
-				cos(GUtility::PI/180.0 * degreeCurrent) * circle.radius,
+				sin(radCurrent) * circle.radius, 
+				cos(radCurrent) * circle.radius,
 				0.0f 
 			}
 		);

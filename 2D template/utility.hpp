@@ -1,7 +1,10 @@
 #pragma once
 
 #include <iostream>
+#include <random>
 #include <cmath>
+#include <vector>
+#include "Circle.hpp"
 
 namespace GUtility {
 	const double PI = 3.1415926535;
@@ -21,12 +24,12 @@ namespace GUtility {
 		void set(const Vector& vect) { x = vect.x; y = vect.y; }
 
 		Vector operator+(const Vector& vec);
-		Vector operator+(const int val);
+		Vector operator+(const double val);
 		Vector operator-(const Vector& vec);
-		Vector operator-(const int val);
+		Vector operator-(const double val);
 		Vector operator-();
 		Vector operator*(const Vector& vec);
-		Vector operator*(const int val);
+		Vector operator*(const double val);
 
 	private:
 		double x;
@@ -57,13 +60,13 @@ GUtility::Vector GUtility::Vector::normalize() {
 GUtility::Vector GUtility::Vector::operator+(const GUtility::Vector& vect) {
 	return Vector(x + vect.x, y + vect.y);
 }
-GUtility::Vector GUtility::Vector::operator+(const int val) {
+GUtility::Vector GUtility::Vector::operator+(const double val) {
 	return Vector(x + val, y + val);
 }
 GUtility::Vector GUtility::Vector::operator-(const GUtility::Vector& vect) {
 	return Vector(x - vect.x, y - vect.y);
 }
-GUtility::Vector GUtility::Vector::operator-(const int val) {
+GUtility::Vector GUtility::Vector::operator-(const double val) {
 	return Vector(x - val, y - val);
 }
 GUtility::Vector GUtility::Vector::operator-() {
@@ -75,7 +78,7 @@ std::ostream& operator<<(std::ostream& os, GUtility::Vector vect) {
 GUtility::Vector GUtility::Vector::operator*(const GUtility::Vector& vect) {
 	return Vector(x * vect.x, y * vect.y);
 }
-GUtility::Vector GUtility::Vector::operator*(const int val) {
+GUtility::Vector GUtility::Vector::operator*(const double val) {
 	return Vector(x * val, y * val);
 }
 double GUtility::dot(Vector vec1, Vector vec2) {
