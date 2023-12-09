@@ -50,7 +50,15 @@ int main() {
 
 	// set up vertex data (and buffers) and configure vertex attributes
 	// ---------------------------------------------------------------
-	std::vector<GLCircle> circles = build_circles(500, 70, shaderProgram.ID);
+	//std::vector<GLCircle> circles = build_circles(500, 70, shaderProgram.ID);
+	std::vector<GLCircle> circles = {
+		GLCircle(Circle(-0.5, 0.0, 0.2), 0, 70),
+		GLCircle(Circle(0.5, 0.0, 0.2), 0, 70)
+	};
+	circles[0].circle.add_force_vector("impulse", GUtility::Vector(0.5, 0.0));
+	circles[1].circle.add_force_vector("impulse", GUtility::Vector(-0.5, 0.2));
+	circles[0].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(1.0, 0.0, 0.0));
+	circles[1].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(0.0, 1.0, 0.0));
 
 	// setting borders and their normals 
 	struct {
@@ -90,6 +98,22 @@ int main() {
 		// rendering commands here
 		glClearColor(0.2f, 0.3f, 0.3f, 1.0f);	// state-setting function
 		glClear(GL_COLOR_BUFFER_BIT);			// state-using function
+
+		for (auto glc1 = circles.begin(); glc1 != circles.end(); ++glc1){
+			for (auto glc2 = next(glc1); glc2 != circles.end(); ++glc2) {
+				double radSum = glc1->circle.get_radius() +
+					glc2->circle.get_radius();
+				auto glc1Center = glc1->circle.get_position();
+				auto glc2Center = glc2->circle.get_position();
+				double distance =
+					pow(glc1Center.first * ratio - glc2Center.first * ratio, 2) +
+					pow(glc1Center.second - glc2Center.second, 2);
+
+				if (distance < pow(radSum, 2)) {
+					// TODO: resolve collision here
+				}
+			}
+		}
 
 		for (auto &glcircle : circles) {
 			// checking for borders
