@@ -104,7 +104,6 @@ double Circle::get_radius() {
 void Circle::collision(GUtility::Vector normal) {
 	if (force_vectors.size() == 0) return;
 
-	std::vector<std::string> forces_to_delete;
 	normal = normal.normalize();
 
 	for (auto elem : force_vectors) {
@@ -114,14 +113,6 @@ void Circle::collision(GUtility::Vector normal) {
 		GUtility::Vector norm_mul_dot = normal * mul_dot;
 		GUtility::Vector new_force = force - norm_mul_dot;
 		force_vectors[elem.first] = new_force * elast_coefficient;
-		
-		if (abs(force_vectors[elem.first].length() - force.length()) < 0.001) {
-			//forces_to_delete.push_back(elem.first);
-		}
-	}
-
-	for (auto elem_name : forces_to_delete) {
-		//delete_force_vector(elem_name);
 	}
 
 	calculate_velocity();
