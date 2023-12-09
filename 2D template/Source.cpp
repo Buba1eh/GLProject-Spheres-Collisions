@@ -16,7 +16,7 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
-std::vector<GLCircle> build_circles(int number, int polygons);
+std::vector<GLCircle> build_circles(int number, int polygons, unsigned int shader_ID);
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 
 int width = 1620;
@@ -50,21 +50,7 @@ int main() {
 
 	// set up vertex data (and buffers) and configure vertex attributes
 	// ---------------------------------------------------------------
-	Circle circle(0.0, 0.0, 0.4, 1.0);
-	GLCircle glcircle(circle, 0, 70);
-	Circle circle2(-0.5, 0.4, 0.4, 1.0);
-	GLCircle glcircle2(circle2, 0, 70);
-
-	glcircle.circle.add_force_vector("gravity", GUtility::Vector(0.0, 2.0));
-	glcircle.circle.add_force_vector("right_impulse", GUtility::Vector(0.2, 0.0));
-	glcircle.circle.add_delta("gravity", GUtility::Vector(0.0, -6.5));
-
-	glcircle2.circle.add_force_vector("gravity", GUtility::Vector(0.0, 3.0));
-	glcircle2.circle.add_force_vector("right_impulse", GUtility::Vector(0.2, 0.0));
-	glcircle2.circle.add_delta("gravity", GUtility::Vector(0.0, -6.5));
-
-	//std::vector<GLCircle> circles = { glcircle, glcircle2};
-	std::vector<GLCircle> circles = build_circles(100, 70);
+	std::vector<GLCircle> circles = build_circles(50, 70, shaderProgram.ID);
 
 	// setting borders and their normals 
 	struct {
@@ -89,6 +75,8 @@ int main() {
 		double currentFrame = glfwGetTime();
 		deltaTime = currentFrame - lastFrame;
 		lastFrame = currentFrame;
+		if (deltaTime >= 0.05)
+			deltaTime = 0.05;
 		if (FPS_counter > 100) {
 			std::cout << "Avg. FPS: " << FPS_accum / FPS_counter << std::endl;
 			FPS_counter = 0;
@@ -147,58 +135,6 @@ int main() {
 		glfwSwapBuffers(window);
 		glfwPollEvents();
 
-		/*
-		// checking for borders
-		auto position = glcircle.circle.get_position();
-		//std::cout << position.first << " " << position.second << std::endl;
-		double radius = glcircle.circle.get_radius();
-		if (position.first + radius * 1.0/ratio >= BORDERS.right.first) {
-			glcircle.circle.collision(BORDERS.right.second);
-			glcircle.circle.set_position(BORDERS.right.first - radius * 1.0/ratio, position.second);
-			glcircle.circle.deltas["right_impulse"] = -glcircle.circle.deltas["right_impulse"];
-		}
-		else if (position.first - radius * 1.0/ratio <= BORDERS.left.first) {
-			glcircle.circle.collision(BORDERS.left.second);
-			glcircle.circle.set_position(BORDERS.left.first + radius * 1.0/ratio, position.second);
-			glcircle.circle.deltas["right_impulse"] = -glcircle.circle.deltas["right_impulse"];
-		}
-		else if (position.second + radius >= BORDERS.up.first) {
-			glcircle.circle.collision(BORDERS.up.second);
-			glcircle.circle.set_position(position.first, BORDERS.up.first - radius);
-			double current = glfwGetTime();
-			std::cout << current - last << std::endl;
-			last = current;
-		}
-		else if (position.second - radius <= BORDERS.bottom.first) {
-			glcircle.circle.collision(BORDERS.bottom.second);
-			glcircle.circle.set_position(position.first, BORDERS.bottom.first + radius);
-			double current = glfwGetTime();
-			std::cout << current - last << std::endl;
-			last = current;
-		}
-
-		// updating circle's position
-		glcircle.circle.step(deltaTime);
-		glcircle.bind();
-
-		// making everything proportional and changing position of objects
-		glm::mat4 trans1 = glm::mat4(1.0);
-		trans1 = glm::translate(trans1, glm::vec3(position.first, position.second, 0.0));
-		if (ratio > 1) {
-			trans1 = glm::scale(trans1, glm::vec3(1.0f/ratio, 1.0f, 1.0f));
-		}
-		else {
-			trans1 = glm::scale(trans1, glm::vec3(1.0f, ratio, 1.0f));
-		}
-		unsigned int transformLoc = glGetUniformLocation(shaderProgram.ID, "transform");
-		glUniformMatrix4fv(transformLoc, 1, GL_FALSE, glm::value_ptr(trans1));
-
-		glcircle.draw();
-
-		// check and call events and swap the buffers
-		glfwSwapBuffers(window);
-		glfwPollEvents();
-		*/
 	}
 
 	glfwTerminate();
@@ -211,27 +147,24 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
 	ratio = (double)width / height;
 	glViewport(0, 0, width, height);
 }
-std::vector<GLCircle> build_circles(int number, int polygons) {
+std::vector<GLCircle> build_circles(int number, int polygons, unsigned int shader_ID) {
 	std::random_device rd;
 	std::mt19937 generator(rd());
 	std::uniform_real_distribution<double> posRand(-0.9, 0.9);
 	std::uniform_real_distribution<double> radRand(0.05, 0.1);
 	std::uniform_real_distribution<double> gravRand(-0.3, -0.1);
 	std::uniform_real_distribution<double> impRand(-0.3, 0.3);
+	std::uniform_real_distribution<double> colorRand(0.0, 1.0);
 
 	std::vector<GLCircle> result;
 	for (int i = 0; i < number; i++) {
 		Circle tmpCircle = Circle(posRand(generator), posRand(generator), radRand(generator), 0.8);
 		tmpCircle.add_force_vector("gravity", GUtility::Vector(0.0, gravRand(generator)));
-		//tmpCircle.add_force_vector("horiz_impulse", GUtility::Vector(impRand(generator), 0.0));
-		tmpCircle.add_delta("gravity", GUtility::Vector(0.0, -0.2));
-		result.push_back(
-			GLCircle(
-				tmpCircle,
-				0,
-				polygons
-			)
-		);
+		tmpCircle.add_force_vector("horiz_impulse", GUtility::Vector(impRand(generator), 0.0));
+		tmpCircle.add_delta("gravity", GUtility::Vector(0.0, -0.6));
+		GLCircle tmpGLCircle = GLCircle(tmpCircle, 0, polygons);
+		tmpGLCircle.set_color(shader_ID, "ourColor", GUtility::Vector(colorRand(generator), colorRand(generator), colorRand(generator)));
+		result.push_back(tmpGLCircle);
 	}
 	return result;
 }
