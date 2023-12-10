@@ -19,8 +19,8 @@
 std::vector<GLCircle> build_circles(int number, int polygons, unsigned int shader_ID);
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
 
-int width = 1620;
-int height = 780;
+int width = 1000;
+int height = 1000;
 double ratio = (double)width / height;
 
 int main() {
@@ -50,15 +50,23 @@ int main() {
 
 	// set up vertex data (and buffers) and configure vertex attributes
 	// ---------------------------------------------------------------
-	//std::vector<GLCircle> circles = build_circles(500, 70, shaderProgram.ID);
+	std::vector<GLCircle> circles = build_circles(20, 70, shaderProgram.ID);
+	/*
 	std::vector<GLCircle> circles = {
-		GLCircle(Circle(-0.5, 0.0, 0.2), 0, 70),
-		GLCircle(Circle(0.5, 0.0, 0.2), 0, 70)
+		GLCircle(Circle(-0.2, 0.0, 0.3), 0, 70),
+		GLCircle(Circle(0.5, 0.0, 0.2), 0, 70),
+		GLCircle(Circle(0.0, 0.5, 0.3, 0.8), 0, 70),
+		GLCircle(Circle(0.0, -0.5, 0.4, 0.8), 0, 70)
 	};
 	circles[0].circle.add_force_vector("impulse", GUtility::Vector(0.5, 0.0));
 	circles[1].circle.add_force_vector("impulse", GUtility::Vector(-0.5, 0.2));
+	circles[2].circle.add_force_vector("impulse", GUtility::Vector(-0.1, 0.3));
+	circles[3].circle.add_force_vector("impulse", GUtility::Vector(0.4, -0.1));
 	circles[0].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(1.0, 0.0, 0.0));
 	circles[1].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(0.0, 1.0, 0.0));
+	circles[2].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(0.0, 0.0, 1.0));
+	circles[3].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(1.0, 1.0, 0.0));
+	*/
 
 	// setting borders and their normals 
 	struct {
@@ -105,12 +113,24 @@ int main() {
 					glc2->circle.get_radius();
 				auto glc1Center = glc1->circle.get_position();
 				auto glc2Center = glc2->circle.get_position();
-				double distance =
+				double distance = sqrt(
 					pow(glc1Center.first * ratio - glc2Center.first * ratio, 2) +
-					pow(glc1Center.second - glc2Center.second, 2);
+					pow(glc1Center.second - glc2Center.second, 2)
+				);
+				
+				if (distance < radSum) {
+					double overlap = 0.5 * (distance - glc1->circle.get_radius() - glc2->circle.get_radius());
+					
+					glc1->circle.set_position(
+						glc1Center.first - overlap * (glc1Center.first - glc2Center.first) / distance,
+						glc1Center.second - overlap * (glc1Center.second - glc2Center.second) / distance
+					);
+					glc2->circle.set_position(
+						glc2Center.first + overlap * (glc1Center.first - glc2Center.first) / distance,
+						glc2Center.second + overlap * (glc1Center.second - glc2Center.second) / distance
+					);
 
-				if (distance < pow(radSum, 2)) {
-					// TODO: resolve collision here
+					circle_collision(glc1->circle, glc2->circle);
 				}
 			}
 		}
@@ -183,11 +203,11 @@ std::vector<GLCircle> build_circles(int number, int polygons, unsigned int shade
 
 	std::vector<GLCircle> result;
 	for (int i = 0; i < number; i++) {
-		Circle tmpCircle = Circle(posXRand(generator), posYRand(generator), radRand(generator), 0.8);
+		Circle tmpCircle = Circle(posXRand(generator), posYRand(generator), 0.03/*radRand(generator)*/, 0.6);
 		tmpCircle.add_force_vector("gravity", GUtility::Vector(0.0, gravRand(generator)));
 		tmpCircle.add_force_vector("horiz_impulse", GUtility::Vector(impRand(generator), 0.0));
-		tmpCircle.add_delta("horiz_impulse", GUtility::Vector(posXRand(generator), 0.0));
-		tmpCircle.add_delta("gravity", GUtility::Vector(0.0, posXRand(generator)));
+		//tmpCircle.add_delta("horiz_impulse", GUtility::Vector(posXRand(generator), 0.0));
+		tmpCircle.add_delta("gravity", GUtility::Vector(0.0, -0.6));
 		GLCircle tmpGLCircle = GLCircle(tmpCircle, 0, polygons);
 		tmpGLCircle.set_color(shader_ID, "ourColor", GUtility::Vector(colorRand(generator), colorRand(generator), colorRand(generator)));
 

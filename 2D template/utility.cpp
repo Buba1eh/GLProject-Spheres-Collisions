@@ -42,3 +42,13 @@ double GUtility::dot(Vector vec1, Vector vec2) {
 		vec1.get_y() * vec2.get_y() +
 		vec1.get_z() * vec2.get_z();
 }
+GUtility::Result<double> GUtility::angle(GUtility::Vector vec1, GUtility::Vector vec2) {
+	double length_composition = vec1.length() * vec2.length();
+	if (length_composition == 0)
+		return GUtility::Result<double>(false, 0.0);
+	
+	return GUtility::Result<double>(
+		true, 
+		acos(GUtility::dot(vec1, vec2) / length_composition)
+	);
+}

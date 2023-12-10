@@ -1,4 +1,5 @@
 #include "Circle.hpp"
+#include "utility.hpp"
 
 #include <glad/glad.h>
 #define _USE_MATH_DEFINES
@@ -9,6 +10,54 @@
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
+// Friend function of Circle class
+void circle_collision(Circle& c1, Circle& c2) {
+	auto c1Center = c1.get_position();
+	auto c2Center = c2.get_position();
+
+	// Distance between balls
+	double distance = sqrt(
+		pow(c2Center.first - c1Center.first, 2) + 
+		pow(c2Center.second - c1Center.second, 2)
+	);
+
+	// Normal	 
+	GUtility::Vector normal(
+		c2Center.first - c1Center.first,
+		c2Center.second - c1Center.second
+	);
+	normal = normal.normalize();
+
+	// Tangent
+	GUtility::Vector tangent(
+		-normal.get_y(),
+		normal.get_x()
+	);
+
+	//Dot Product Tangent
+	for (auto& elem : c1.force_vectors) {
+		auto &force_vector = elem.second;
+		double dpTan = GUtility::dot(force_vector, tangent);
+		double dpNorm1 = GUtility::dot(force_vector, normal);
+		double dpNorm2 = GUtility::dot(c2.velocity, normal);
+		double m = (dpNorm1 * (c1.mass - c2.mass) +
+			2.0 * c2.mass * dpNorm2) / (c1.mass + c2.mass);
+		force_vector = (tangent * dpTan + normal * m) * c1.elast_coefficient;
+
+	}
+	for (auto& elem : c2.force_vectors) {
+		auto &force_vector = elem.second;
+		double dpTan = GUtility::dot(force_vector, tangent);
+		double dpNorm1 = GUtility::dot(force_vector, normal);
+		double dpNorm2 = GUtility::dot(c1.velocity, normal);
+		double m = (dpNorm1 * (c1.mass - c2.mass) +
+			2.0 * c2.mass * dpNorm2) / (c1.mass + c2.mass);
+		force_vector = (tangent * dpTan + normal * m) * c2.elast_coefficient;
+	}
+
+	c1.calculate_velocity();
+	c2.calculate_velocity();
+}
 Circle::Circle() :
 	x(0.0),
 	y(0.0),
@@ -101,18 +150,16 @@ GUtility::Vector Circle::get_velocity() {
 double Circle::get_radius() {
 	return radius;
 }
+void Circle::set_mass(double _mass) {
+	mass = _mass;
+}
 void Circle::collision(GUtility::Vector normal) {
 	if (force_vectors.size() == 0) return;
-
+	
 	normal = normal.normalize();
-
 	for (auto elem : force_vectors) {
 		GUtility::Vector force = elem.second;
-		double dot = GUtility::dot(force, normal);
-		double mul_dot = dot * 2;
-		GUtility::Vector norm_mul_dot = normal * mul_dot;
-		GUtility::Vector new_force = force - norm_mul_dot;
-		force_vectors[elem.first] = new_force * elast_coefficient;
+		force_vectors[elem.first] = (force - normal * (GUtility::dot(force, normal) * 2 )) * elast_coefficient;
 	}
 
 	calculate_velocity();

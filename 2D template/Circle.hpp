@@ -6,10 +6,10 @@
 #include <map>
 #include <string>
 
-
 // ___________________ Circle class _________________________
 class Circle {
 	friend class GLCircle;
+	friend void circle_collision(Circle &c1, Circle &c2);
 public:
 	Circle();
 	Circle(double _x, double _y, double _radius = 1.0, double _elast_coefficient = 1.0);
@@ -30,6 +30,7 @@ public:
 	std::pair<double, double> get_position();
 	GUtility::Vector get_velocity();
 	double get_radius();
+	void set_mass(double _mass);
 	void collision(GUtility::Vector normal);
 
 	void step(double delta);

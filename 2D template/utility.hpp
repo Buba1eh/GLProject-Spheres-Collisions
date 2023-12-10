@@ -42,4 +42,5 @@ namespace GUtility {
 	};
 
 	double dot(Vector vec1, Vector vec2);
+	Result<double> angle(Vector vec, Vector vec2);
 };
