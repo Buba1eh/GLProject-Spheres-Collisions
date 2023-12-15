@@ -114,20 +114,20 @@ int main() {
 				auto glc1Center = glc1->circle.get_position();
 				auto glc2Center = glc2->circle.get_position();
 				double distance = sqrt(
-					pow(glc1Center.first * ratio - glc2Center.first * ratio, 2) +
-					pow(glc1Center.second - glc2Center.second, 2)
+					pow(glc1Center.x * ratio - glc2Center.x * ratio, 2) +
+					pow(glc1Center.y - glc2Center.y, 2)
 				);
 				
 				if (distance < radSum) {
 					double overlap = 0.5 * (distance - glc1->circle.get_radius() - glc2->circle.get_radius());
 					
 					glc1->circle.set_position(
-						glc1Center.first - overlap * (glc1Center.first - glc2Center.first) / distance,
-						glc1Center.second - overlap * (glc1Center.second - glc2Center.second) / distance
+						glc1Center.x - overlap * (glc1Center.x - glc2Center.x) / distance,
+						glc1Center.y - overlap * (glc1Center.y - glc2Center.y) / distance
 					);
 					glc2->circle.set_position(
-						glc2Center.first + overlap * (glc1Center.first - glc2Center.first) / distance,
-						glc2Center.second + overlap * (glc1Center.second - glc2Center.second) / distance
+						glc2Center.x + overlap * (glc1Center.x - glc2Center.x) / distance,
+						glc2Center.y + overlap * (glc1Center.y - glc2Center.y) / distance
 					);
 
 					circle_collision(glc1->circle, glc2->circle);
@@ -140,21 +140,21 @@ int main() {
 			auto position = glcircle.circle.get_position();
 			//std::cout << position.first << " " << position.second << std::endl;
 			double radius = glcircle.circle.get_radius();
-			if (position.first + radius * 1.0/ratio >= BORDERS.right.first) {
+			if (position.x + radius * 1.0/ratio >= BORDERS.right.first) {
 				glcircle.circle.collision(BORDERS.right.second);
-				glcircle.circle.set_position(BORDERS.right.first - radius * 1.0/ratio, glcircle.circle.get_position().second);
+				glcircle.circle.set_position(BORDERS.right.first - radius * 1.0/ratio, glcircle.circle.get_position().y);
 			}
-			if (position.first - radius * 1.0/ratio <= BORDERS.left.first) {
+			if (position.x - radius * 1.0/ratio <= BORDERS.left.first) {
 				glcircle.circle.collision(BORDERS.left.second);
-				glcircle.circle.set_position(BORDERS.left.first + radius * 1.0/ratio, glcircle.circle.get_position().second);
+				glcircle.circle.set_position(BORDERS.left.first + radius * 1.0/ratio, glcircle.circle.get_position().y);
 			}
-			if (position.second + radius >= BORDERS.up.first) {
+			if (position.y + radius >= BORDERS.up.first) {
 				glcircle.circle.collision(BORDERS.up.second);
-				glcircle.circle.set_position(glcircle.circle.get_position().first, BORDERS.up.first - radius);
+				glcircle.circle.set_position(glcircle.circle.get_position().x, BORDERS.up.first - radius);
 			}
-			if (position.second - radius <= BORDERS.bottom.first) {
+			if (position.y - radius <= BORDERS.bottom.first) {
 				glcircle.circle.collision(BORDERS.bottom.second);
-				glcircle.circle.set_position(glcircle.circle.get_position().first, BORDERS.bottom.first + radius);
+				glcircle.circle.set_position(glcircle.circle.get_position().x, BORDERS.bottom.first + radius);
 			}
 
 			// updating circle's position
@@ -163,7 +163,7 @@ int main() {
 
 			// making everything proportional and changing position of objects
 			glm::mat4 trans1 = glm::mat4(1.0);
-			trans1 = glm::translate(trans1, glm::vec3(position.first, position.second, 0.0));
+			trans1 = glm::translate(trans1, glm::vec3(position.x, position.y, 0.0));
 			if (ratio > 1) {
 				trans1 = glm::scale(trans1, glm::vec3(1.0f/ratio, 1.0f, 1.0f));
 			}

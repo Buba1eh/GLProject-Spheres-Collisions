@@ -27,7 +27,7 @@ public:
 	GUtility::Result<GUtility::Vector> get_delta(std::string name);
 
 	void set_position(double _x, double _y);
-	std::pair<double, double> get_position();
+	GUtility::Vector get_position();
 	GUtility::Vector get_velocity();
 	double get_radius();
 	void set_mass(double _mass);

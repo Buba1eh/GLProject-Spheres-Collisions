@@ -17,21 +17,21 @@ void circle_collision(Circle& c1, Circle& c2) {
 
 	// Distance between balls
 	double distance = sqrt(
-		pow(c2Center.first - c1Center.first, 2) + 
-		pow(c2Center.second - c1Center.second, 2)
+		pow(c2Center.x - c1Center.x, 2) + 
+		pow(c2Center.y - c1Center.y, 2)
 	);
 
 	// Normal	 
 	GUtility::Vector normal(
-		c2Center.first - c1Center.first,
-		c2Center.second - c1Center.second
+		c2Center.x - c1Center.x,
+		c2Center.y - c1Center.y
 	);
 	normal = normal.normalize();
 
 	// Tangent
 	GUtility::Vector tangent(
-		-normal.get_y(),
-		normal.get_x()
+		-normal.y,
+		normal.x
 	);
 
 	//Dot Product Tangent
@@ -141,8 +141,8 @@ void Circle::set_position(double _x, double _y) {
 	x = _x;
 	y = _y;
 }
-std::pair<double, double> Circle::get_position() {
-	return std::make_pair(x, y);
+GUtility::Vector Circle::get_position() {
+	return GUtility::Vector(x, y);
 }
 GUtility::Vector Circle::get_velocity() {
 	return velocity;
@@ -176,8 +176,8 @@ void Circle::step(double deltaTime) {
 	if(changed)
 		calculate_velocity();
 
-	x += velocity.get_x() * deltaTime;
-	y += velocity.get_y() * deltaTime;
+	x += velocity.x * deltaTime;
+	y += velocity.y * deltaTime;
 
 }
 void Circle::calculate_velocity() {
@@ -218,7 +218,7 @@ void GLCircle::bind() {
 	glBindVertexArray(VAO);
 
 	if (write_in_color_uniform) {
-		glUniform3f(color_uniform_location, color.get_x(), color.get_y(), color.get_z());
+		glUniform3f(color_uniform_location, color.x, color.y, color.z);
 	}
 }
 void GLCircle::draw() {
