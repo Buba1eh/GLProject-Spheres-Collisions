@@ -12,49 +12,30 @@
 
 // Friend function of Circle class
 void circle_collision(Circle& c1, Circle& c2) {
-	auto c1Center = c1.get_position();
-	auto c2Center = c2.get_position();
+	auto x1 = c1.get_position();
+	auto x2 = c2.get_position();
 
-	// Distance between balls
-	double distance = sqrt(
-		pow(c2Center.x - c1Center.x, 2) + 
-		pow(c2Center.y - c1Center.y, 2)
-	);
-
-	// Normal	 
-	GUtility::Vector normal(
-		c2Center.x - c1Center.x,
-		c2Center.y - c1Center.y
-	);
-	normal = normal.normalize();
-
-	// Tangent
-	GUtility::Vector tangent(
-		-normal.y,
-		normal.x
-	);
-
-	//Dot Product Tangent
 	for (auto& elem : c1.force_vectors) {
-		auto &force_vector = elem.second;
-		double dpTan = GUtility::dot(force_vector, tangent);
-		double dpNorm1 = GUtility::dot(force_vector, normal);
-		double dpNorm2 = GUtility::dot(c2.velocity, normal);
-		double m = (dpNorm1 * (c1.mass - c2.mass) +
-			2.0 * c2.mass * dpNorm2) / (c1.mass + c2.mass);
-		force_vector = (tangent * dpTan + normal * m) * c1.elast_coefficient;
+		auto& v1 = elem.second;
+		auto v2 = c2.get_velocity() * (1.0 / c1.force_vectors.size());
 
+		v1 = v1 -
+			(x1 - x2) *
+			((GUtility::dot(v1 - v2, x1 - x2)) / (pow((x1 - x2).length(), 2))) *
+			(2 * c2.mass / (c1.mass + c2.mass)) *
+			c1.elast_coefficient;
+		 
 	}
 	for (auto& elem : c2.force_vectors) {
-		auto &force_vector = elem.second;
-		double dpTan = GUtility::dot(force_vector, tangent);
-		double dpNorm1 = GUtility::dot(force_vector, normal);
-		double dpNorm2 = GUtility::dot(c1.velocity, normal);
-		double m = (dpNorm1 * (c1.mass - c2.mass) +
-			2.0 * c2.mass * dpNorm2) / (c1.mass + c2.mass);
-		force_vector = (tangent * dpTan + normal * m) * c2.elast_coefficient;
-	}
+		auto& v2 = elem.second;
+		auto v1 = c1.get_velocity() * (1.0 / c2.force_vectors.size());
 
+		v2 = v2 -
+			(x2 - x1) *
+			((GUtility::dot(v2 - v1, x2 - x1)) / (pow((x2 - x1).length(), 2))) *
+			(2 * c1.mass / (c1.mass + c2.mass)) *
+			c2.elast_coefficient;
+	}
 	c1.calculate_velocity();
 	c2.calculate_velocity();
 }
@@ -63,13 +44,13 @@ Circle::Circle() :
 	y(0.0),
 	radius(1.0),
 	elast_coefficient(1.0),
-	mass(1.0) {}
+	mass(radius * 10.0) {}
 Circle::Circle(double _x, double _y, double _radius, double _elast_coefficient) :
 	x(_x),
 	y(_y),
 	radius(_radius),
 	elast_coefficient(_elast_coefficient),
-	mass(1.0) {}
+	mass(radius * 10.0) {}
 bool Circle::add_force_vector(std::string name, GUtility::Vector vec) {
 	if (force_vectors.find(name) == force_vectors.end()) {
 		force_vectors[name] = vec;
@@ -104,6 +85,19 @@ GUtility::Result<GUtility::Vector> Circle::get_force_vector(std::string name) {
 	}
 
 	return GUtility::Result<GUtility::Vector>(false, {});
+}
+void Circle::delete_force_vectors() {
+	force_vectors.clear();
+	calculate_velocity();
+}
+void Circle::copy_forces_and_deltas(Circle& circle) {
+	for (auto elem : circle.force_vectors) {
+		force_vectors[elem.first] = elem.second;
+	}
+	for (auto elem : circle.deltas) {
+		deltas[elem.first] = elem.second;
+	}
+	calculate_velocity();
 }
 bool Circle::add_delta(std::string name, GUtility::Vector delta) {
 	if (deltas.find(name) == deltas.end()) {

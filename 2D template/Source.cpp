@@ -18,10 +18,16 @@
 
 std::vector<GLCircle> build_circles(int number, int polygons, unsigned int shader_ID);
 void framebuffer_size_callback(GLFWwindow* window, int width, int height);
+void mouse_button_callback(GLFWwindow* window, int button, int action, int mods);
+void cursor_position_callback(GLFWwindow* window, double xpos, double ypos);
 
 int width = 1000;
 int height = 1000;
 double ratio = (double)width / height;
+
+bool LEFT_BUTTON_PRESSED = false;
+double mouse_x_pos = 0.0;
+double mouse_y_pos = 0.0;
 
 int main() {
 
@@ -38,6 +44,8 @@ int main() {
 	}
 	glfwMakeContextCurrent(window);
 	glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+	glfwSetMouseButtonCallback(window, mouse_button_callback);
+	glfwSetCursorPosCallback(window, cursor_position_callback);
 
 	if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
 		std::cout << "Failed to initialize GLAD" << std::endl;
@@ -50,22 +58,24 @@ int main() {
 
 	// set up vertex data (and buffers) and configure vertex attributes
 	// ---------------------------------------------------------------
-	std::vector<GLCircle> circles = build_circles(20, 70, shaderProgram.ID);
+	std::vector<GLCircle> circles = build_circles(15, 70, shaderProgram.ID);
+	
 	/*
 	std::vector<GLCircle> circles = {
-		GLCircle(Circle(-0.2, 0.0, 0.3), 0, 70),
-		GLCircle(Circle(0.5, 0.0, 0.2), 0, 70),
-		GLCircle(Circle(0.0, 0.5, 0.3, 0.8), 0, 70),
-		GLCircle(Circle(0.0, -0.5, 0.4, 0.8), 0, 70)
+		GLCircle(Circle(-0.2, 0.0, 0.1), 0, 70),
+		GLCircle(Circle(0.5, 0.0, 0.1), 0, 70),
+		//GLCircle(Circle(0.0, 0.5, 0.3, 0.8), 0, 70),
+		//GLCircle(Circle(0.0, -0.5, 0.4, 0.8), 0, 70)
 	};
 	circles[0].circle.add_force_vector("impulse", GUtility::Vector(0.5, 0.0));
-	circles[1].circle.add_force_vector("impulse", GUtility::Vector(-0.5, 0.2));
-	circles[2].circle.add_force_vector("impulse", GUtility::Vector(-0.1, 0.3));
-	circles[3].circle.add_force_vector("impulse", GUtility::Vector(0.4, -0.1));
+	circles[1].circle.add_force_vector("impulse", GUtility::Vector(-0.5, 0.0));
+	circles[1].circle.add_force_vector("impulse2", GUtility::Vector(-0.5, 0.1));
+	//circles[2].circle.add_force_vector("impulse", GUtility::Vector(-0.1, 0.3));
+	//circles[3].circle.add_force_vector("impulse", GUtility::Vector(0.4, -0.1));
 	circles[0].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(1.0, 0.0, 0.0));
 	circles[1].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(0.0, 1.0, 0.0));
-	circles[2].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(0.0, 0.0, 1.0));
-	circles[3].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(1.0, 1.0, 0.0));
+	//circles[2].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(0.0, 0.0, 1.0));
+	//circles[3].set_color(shaderProgram.ID, "ourColor", GUtility::Vector(1.0, 1.0, 0.0));
 	*/
 
 	// setting borders and their normals 
@@ -85,6 +95,8 @@ int main() {
 
 	// render loop
 	// -----------
+	Circle* grabbed = nullptr;
+	Circle copy;
 	shaderProgram.use();
 	while (!glfwWindowShouldClose(window)) {
 		// updating delta time
@@ -157,6 +169,47 @@ int main() {
 				glcircle.circle.set_position(glcircle.circle.get_position().x, BORDERS.bottom.first + radius);
 			}
 
+			// print mouse status and position
+			std::cout << "Is left button presed: " << (LEFT_BUTTON_PRESSED ? "TRUE" : "FALSE") << std::endl;
+			std::cout << "\tX: " << mouse_x_pos << std::endl;
+			std::cout << "\tY: " << mouse_y_pos << std::endl;
+
+			// checking if mouse is in one of the circles
+			if (LEFT_BUTTON_PRESSED && !grabbed) {
+				for (auto &glcircle : circles) {
+					double distance = sqrt(
+						pow(glcircle.circle.get_position().x - mouse_x_pos, 2) +
+						pow(glcircle.circle.get_position().y - mouse_y_pos, 2)
+					);
+					if (distance <= glcircle.circle.get_radius()) {
+						glcircle.circle.delete_force_vector("mouse");
+						copy = glcircle.circle;
+						glcircle.circle.delete_force_vectors();
+						grabbed = &glcircle.circle;
+						break;
+					}
+				}
+			} else if(!LEFT_BUTTON_PRESSED && grabbed) {
+				grabbed->copy_forces_and_deltas(copy);
+				grabbed = nullptr;
+			}
+
+			if (grabbed) {
+				std::cout << "GRABBED" << std::endl;
+				if (grabbed->get_force_vector("mouse").status) {
+					grabbed->change_force_vector("mouse", GUtility::Vector(
+						(mouse_x_pos - grabbed->get_position().x) * 10.0,
+						(mouse_y_pos - grabbed->get_position().y) * 10.0
+					));
+				}
+				else {
+					grabbed->add_force_vector("mouse", GUtility::Vector(
+						(mouse_x_pos - grabbed->get_position().x) * 10.0,
+						(mouse_y_pos - grabbed->get_position().y) * 10.0
+					));
+				}
+			}
+
 			// updating circle's position
 			glcircle.circle.step(deltaTime);
 			glcircle.bind();
@@ -191,6 +244,18 @@ void framebuffer_size_callback(GLFWwindow* window, int width, int height) {
 	ratio = (double)width / height;
 	glViewport(0, 0, width, height);
 }
+void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
+{
+	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_PRESS)
+		LEFT_BUTTON_PRESSED = true;
+	if (button == GLFW_MOUSE_BUTTON_LEFT && action == GLFW_RELEASE)
+		LEFT_BUTTON_PRESSED = false;
+} 
+void cursor_position_callback(GLFWwindow* window, double xpos, double ypos){
+	mouse_x_pos = xpos / (width / 2.0) - 1.0;
+	mouse_y_pos = -ypos / (height / 2.0) + 1.0;
+}
+
 std::vector<GLCircle> build_circles(int number, int polygons, unsigned int shader_ID) {
 	std::random_device rd;
 	std::mt19937 generator(rd());
@@ -203,7 +268,7 @@ std::vector<GLCircle> build_circles(int number, int polygons, unsigned int shade
 
 	std::vector<GLCircle> result;
 	for (int i = 0; i < number; i++) {
-		Circle tmpCircle = Circle(posXRand(generator), posYRand(generator), 0.03/*radRand(generator)*/, 0.6);
+		Circle tmpCircle = Circle(posXRand(generator), posYRand(generator), 0.1/*radRand(generator)*/, 0.6);
 		tmpCircle.add_force_vector("gravity", GUtility::Vector(0.0, gravRand(generator)));
 		tmpCircle.add_force_vector("horiz_impulse", GUtility::Vector(impRand(generator), 0.0));
 		//tmpCircle.add_delta("horiz_impulse", GUtility::Vector(posXRand(generator), 0.0));

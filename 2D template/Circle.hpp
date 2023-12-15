@@ -19,6 +19,8 @@ public:
 	bool delete_force_vector(std::string name);
 	bool change_force_vector(std::string name, GUtility::Vector vec);
 	GUtility::Result<GUtility::Vector> get_force_vector(std::string name);
+	void delete_force_vectors();
+	void copy_forces_and_deltas(Circle& circle);
 
 	// functions for managing force vectors' deltas
 	bool add_delta(std::string name, GUtility::Vector delta);
